@@ -1,0 +1,82 @@
+<!doctype html>
+<html lang="id">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+<title>Cubetown Live</title>
+<style>
+*{box-sizing:border-box;margin:0;-webkit-tap-highlight-color:transparent}
+html,body{height:100%;overflow:hidden;background:#9fd3ff;font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
+#c{position:fixed;inset:0;width:100%;height:100%;display:block}
+#hud{position:fixed;inset:0;pointer-events:none;padding-top:env(safe-area-inset-top);padding-bottom:env(safe-area-inset-bottom)}
+.pill{background:#1d2b64;color:#fff;font-weight:800;font-size:13px;padding:6px 12px;border-radius:999px;border:2px solid #0e1740}
+#top{position:absolute;top:calc(env(safe-area-inset-top) + 8px);left:10px;right:10px;display:flex;justify-content:space-between;gap:6px}
+#form{position:absolute;top:calc(env(safe-area-inset-top) + 52px);left:5%;right:5%;background:#fff6dc;border:4px solid #1d2b64;border-radius:14px;overflow:hidden;opacity:0;visibility:hidden;transform:translateY(-30px);transition:transform .35s cubic-bezier(.2,1.2,.4,1);box-shadow:0 6px 0 rgba(0,0,0,.25)}
+#form.show{transform:none;opacity:1;visibility:visible}
+#form header{background:#1d2b64;color:#fff;display:flex;justify-content:space-between;align-items:center;padding:6px 12px;font-weight:900;letter-spacing:.5px}
+#form header b{background:#ffd23f;color:#1d2b64;font-size:11px;padding:3px 8px;border-radius:6px}
+#form .row{display:flex;gap:10px;padding:10px 12px;align-items:center}
+#av{width:52px;height:52px;border-radius:10px;background:#1d2b64;color:#ffd23f;font-size:28px;font-weight:900;display:grid;place-items:center;flex:none}
+#form small{display:block;font-size:9px;font-weight:800;color:#8a7a55;letter-spacing:.6px}
+#fname{font-weight:900;font-size:18px;color:#1d2b64}
+#freason{font-style:italic;font-size:14px;color:#333;margin:2px 0 4px}
+#fjob{display:inline-block;min-height:22px;background:#e23b6e;color:#fff;font-weight:900;font-size:12px;padding:3px 9px;border-radius:6px}
+#banner{position:absolute;top:calc(env(safe-area-inset-top) + 52px);left:5%;right:5%;display:flex;gap:10px;align-items:center;padding:12px 14px;border-radius:14px;color:#fff;border:4px solid rgba(255,255,255,.85);opacity:0;transform:scale(.7);transition:all .3s cubic-bezier(.2,1.4,.4,1)}
+#banner.show{opacity:1;transform:none}
+#banner.rule{background:#d6246e}#banner.disaster{background:#c62828}
+#banner small{display:block;font-weight:900;font-size:11px;letter-spacing:1px;color:#ffe08a}
+#banner b{display:block;font-size:19px;line-height:1.15}
+#banner i{font-size:12px;opacity:.9}
+#bicon{font-size:36px;margin-left:auto}
+#sub{position:absolute;left:6%;right:6%;bottom:calc(env(safe-area-inset-bottom) + 9%);text-align:center;opacity:0;transition:opacity .2s}
+#sub.show{opacity:1}
+#sub span{display:inline-block;background:#2f6bdc;color:#fff;font-weight:800;font-size:12px;padding:3px 12px;border-radius:999px;margin-bottom:6px}
+#sub p{color:#fff;font-weight:900;font-size:clamp(18px,5.4vw,28px);line-height:1.2;text-shadow:-2px -2px 0 #000,2px -2px 0 #000,-2px 2px 0 #000,2px 2px 0 #000,0 3px 0 #000}
+#flash{position:fixed;inset:0;background:#fff;opacity:0;pointer-events:none;transition:opacity .25s}
+#menu{position:fixed;inset:0;z-index:5;overflow-y:auto;background:linear-gradient(160deg,#101a3f,#2b59b8);color:#fff;padding:calc(env(safe-area-inset-top) + 20px) 16px calc(env(safe-area-inset-bottom) + 20px)}
+.wrap{max-width:380px;margin:0 auto;display:flex;flex-direction:column;gap:12px}
+#menu h1{font-size:28px;text-align:center}#menu p{text-align:center;opacity:.7;margin-top:-8px}
+section{background:#ffffff14;border:1px solid #ffffff2e;border-radius:16px;padding:14px;display:flex;flex-direction:column;gap:10px}
+h2{font-size:15px;color:#ffd23f}label{font-size:12px;font-weight:700;display:flex;flex-direction:column;gap:4px}
+#menu input{width:100%;padding:11px 12px;border-radius:10px;border:0;font-size:15px}
+#menu button{padding:13px;border-radius:12px;border:0;font-size:15px;font-weight:800;background:#ffd23f;color:#14213d}#menu button.alt{background:#fff}
+summary{font-size:12px;opacity:.8}#st,#elSt{font-size:12px;color:#ffe08a}#st:empty,#elSt:empty{display:none}
+#tabs{display:grid;grid-template-columns:repeat(3,1fr);gap:4px;background:#0004;padding:4px;border-radius:14px}
+#menu #tabs button{padding:10px 2px;font-size:13px;background:none;color:#fff}#menu #tabs button.on{background:#ffd23f;color:#14213d}
+section[hidden]{display:none}#aiSt{font-size:12px;color:#ffe08a}
+#stamp{position:fixed;left:50%;top:38%;z-index:4;pointer-events:none;opacity:0;white-space:nowrap;font-weight:900;font-size:min(12vw,56px);letter-spacing:2px;padding:8px 22px;border:7px solid;border-radius:18px;background:#fffffff0;transform:translate(-50%,-50%)}
+#stamp.ok{color:#139a4c}#stamp.no{color:#d5192c}
+#stamp.show{animation:stamp 1.8s cubic-bezier(.2,.9,.3,1) both}
+@keyframes stamp{0%{opacity:0;transform:translate(-50%,-50%) scale(3) rotate(-25deg)}16%{opacity:1;transform:translate(-50%,-50%) scale(.88) rotate(-9deg)}26%{transform:translate(-50%,-50%) scale(1.06) rotate(-9deg)}34%,80%{opacity:1;transform:translate(-50%,-50%) scale(1) rotate(-9deg)}100%{opacity:0;transform:translate(-50%,-80%) scale(.95) rotate(-9deg)}}
+#cap,#toast{position:fixed;left:5%;right:5%;z-index:4;text-align:center;color:#fff;font-weight:800;border-radius:14px;padding:8px 14px;pointer-events:none}
+#cap{bottom:calc(env(safe-area-inset-bottom) + 14px);background:#e0245ee6;font-size:15px}
+#toast{top:45%;background:#000c;font-size:13px}#cap:empty,#toast:empty{display:none}
+</style>
+</head>
+<body>
+<canvas id="c"></canvas>
+<div id="hud">
+  <div id="top"><span class="pill" id="pop">🏙️ Warga: 0</span><span class="pill" id="que">⏳ Antrean: 0</span><span class="pill" id="vw">● offline</span></div>
+  <div id="form"><header><span>CUBETOWN</span><b>FORMULIR MASUK</b></header>
+    <div class="row"><div id="av">?</div><div><small>PEMOHON</small><div id="fname"></div><small>ALASAN MASUK</small><div id="freason"></div><small>JABATAN</small><span id="fjob"></span></div></div></div>
+  <div id="banner"><div><small id="btitle"></small><b id="btext"></b><i id="bfrom"></i></div><div id="bicon"></div></div>
+  <div id="sub"><span>Admin Kota</span><p id="subtext"></p></div>
+</div>
+<div id="flash"></div>
+<div id="stamp"></div>
+<div id="cap"></div><div id="toast"></div>
+<div id="menu"><div class="wrap">
+  <h1>🧊 GERBANG KOTA</h1><p>Setup LIVE</p>
+  <nav id="tabs"></nav>
+  <section data-tab="LIVE"><h2>Setup LIVE TikTok</h2><label>Username<input id="url" type="text" placeholder="username yang sedang LIVE" autocapitalize="off" autocomplete="off" spellcheck="false"></label>
+    <label>Server URL<input id="rtmpServer" placeholder="rtmp://… (dari TikTok, mis. rtmp://…)" autocapitalize="off" autocomplete="off"></label><label>Stream key<input id="rtmpKey" type="password" autocomplete="off"></label><label>Caption LIVE (tampil di layar)<input id="caption" maxlength="90" placeholder="mis. Komen: mau jadi apa di kota ini?"></label><label>API key EulerStream (opsional)<input id="signKey" type="password" autocomplete="off"></label><details><summary>Lanjutan</summary><label>Alamat relay<input id="relay" type="text" placeholder="kosong = bawaan APK" autocapitalize="off" autocomplete="off" spellcheck="false"></label></details></section>
+  <section data-tab="AI Jawab"><h2>AI Jawab (OpenRouter)</h2><label>Base API<input id="aiBase" autocapitalize="off"></label><label>API key<input id="aiKey" type="password" autocomplete="off"></label><label>Model<input id="aiModel" autocapitalize="off"></label><label>Gaya jawaban (opsional)<input id="aiStyle" placeholder="mis. tegas, sedikit humor"></label><button id="bAi" class="alt">Simpan & tes jawaban</button><div id="aiSt"></div></section>
+  <section data-tab="Suara"><h2>Suara AI (ElevenLabs)</h2><label>Base API<input id="elBase" type="text" placeholder="https://api.elevenlabs.io" autocapitalize="off" autocomplete="off" spellcheck="false"></label><label>API key<input id="elKey" type="password" placeholder="kosong = suara HP" autocapitalize="off" autocomplete="off" spellcheck="false"></label><label>Model ID<input id="elModel" type="text" placeholder="eleven_v4_turbo" autocapitalize="off" autocomplete="off" spellcheck="false"></label><label>Voice ID<input id="elVoice" type="text" placeholder="JBFqnCBsd6RMkjVDRZzb" autocapitalize="off" autocomplete="off" spellcheck="false"></label>
+    <button id="bTes" class="alt">🔊 Simpan & tes suara</button><div id="elSt"></div></section>
+  <div id="st"></div>
+  <button id="bLive">🔴 Mulai LIVE</button>
+  <button id="bDemo" class="alt">▶ Mode Demo</button>
+</div></div>
+<script type="module" src="/src/main.js"></script>
+</body>
+</html>
