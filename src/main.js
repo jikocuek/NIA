@@ -346,7 +346,6 @@ for (let i = 0; i < 22; i++) {
   const d = new THREE.Mesh(G(0.7, 0.03, 0.7), M(i % 2 ? 0xd9503a : 0x2a9d8f)); d.rotation.y = Math.PI / 4; d.position.set(PAD.x, 0.05, 5 - i * 1.5); scene.add(d);
 }
 for (let i = 0; i < 14; i++) spawnCitizen(pick(['Ujang', 'Tini', 'Eko', 'Rina', 'Dodi', 'Ayu']), rnd(-6.5, 6.5), rnd(-17, -4)).tag.visible = false;
-addProp('cat', 7); addProp('cart', 2);
 const by = canvasTex(512, 256, () => {});
 function setCredit(name) {
   const cv = by.image, x = cv.getContext('2d');
@@ -429,6 +428,7 @@ function updProps(dt, t) {
   }
 }
 
+addProp('cat', 7); addProp('cart', 2);
 function applyFx(fx, c, big = false) {
   switch (fx.type) {
     case 'meteor': meteorShower(big ? 14 : fx.n, big); break;
