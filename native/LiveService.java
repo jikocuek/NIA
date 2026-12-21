@@ -13,6 +13,8 @@ public class LiveService extends Service implements ConnectChecker {
   static Listener listener;
   private RtmpDisplay display;
 
+  static LiveService current;
+  void mute() { if (display != null) display.disableAudio(); }
   private void status(String s) { if (listener != null) listener.on(s); }
 
   @Override public int onStartCommand(Intent i, int flags, int id) {
@@ -23,14 +25,16 @@ public class LiveService extends Service implements ConnectChecker {
       .setContentTitle("Cubetown sedang LIVE")
       .addAction(android.R.drawable.ic_media_pause, "Hentikan siaran", PendingIntent.getService(this, 0, new Intent(this, LiveService.class).setAction("stop"), PendingIntent.FLAG_IMMUTABLE)).setSmallIcon(android.R.drawable.presence_video_online).build();
     try {
-      if (Build.VERSION.SDK_INT >= 30) startForeground(7, n, ServiceInfo.FOREGROUND_SERVICE_TYPE_MEDIA_PROJECTION | ServiceInfo.FOREGROUND_SERVICE_TYPE_MICROPHONE);
+      if (Build.VERSION.SDK_INT < 29) { status("suara game saja butuh Android 10+"); stopSelf(); return START_NOT_STICKY; }
+      current = this;
+      if (Build.VERSION.SDK_INT >= 29) startForeground(7, n, ServiceInfo.FOREGROUND_SERVICE_TYPE_MEDIA_PROJECTION);
       else startForeground(7, n);
       if (display != null && display.isStreaming()) return START_NOT_STICKY;
       display = new RtmpDisplay(getApplicationContext(), true, this);
       display.setIntentResult(i.getIntExtra("code", 0), (Intent) i.getParcelableExtra("data"));
       int dpi = getResources().getDisplayMetrics().densityDpi;
-      // mikrofon: menangkap suara game dari speaker + suara kamu
-      if (display.prepareAudio(128000, 44100, true, false, false) && display.prepareVideo(720, 1280, 30, 2500000, 0, dpi))
+      // hanya suara internal game, mikrofon tidak dipakai
+      if (display.prepareInternalAudio(128000, 44100, true, false, false) && display.prepareVideo(720, 1280, 30, 2500000, 0, dpi))
         display.startStream(i.getStringExtra("url"));
       else { status("HP tidak mendukung encoder"); stopSelf(); }
     } catch (Exception e) { status("error: " + e.getMessage()); stopSelf(); }
@@ -38,7 +42,7 @@ public class LiveService extends Service implements ConnectChecker {
   }
   @Override public void onDestroy() {
     if (display != null && display.isStreaming()) display.stopStream();
-    status("siaran berhenti");
+    current = null; status("siaran berhenti");
     super.onDestroy();
   }
   @Override public IBinder onBind(Intent i) { return null; }

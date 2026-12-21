@@ -51,6 +51,16 @@ section[hidden]{display:none}#aiSt{font-size:12px;color:#ffe08a}
 #cap,#toast{position:fixed;left:5%;right:5%;z-index:4;text-align:center;color:#fff;font-weight:800;border-radius:14px;padding:8px 14px;pointer-events:none}
 #cap{bottom:calc(env(safe-area-inset-bottom) + 14px);background:#e0245ee6;font-size:15px}
 #toast{top:45%;background:#000c;font-size:13px}#cap:empty,#toast:empty{display:none}
+#top{top:auto;bottom:calc(env(safe-area-inset-bottom) + 4px);opacity:.9}#cap{bottom:calc(env(safe-area-inset-bottom) + 46px)}
+#form,#banner{top:calc(env(safe-area-inset-top) + 58px)}#form{border-radius:20px}#form header{background:linear-gradient(#3550b0,#1d2b64)}
+#av,.ava{width:58px;height:58px;border-radius:12px;border:3px solid #ffd23f;object-fit:cover}
+#banner{background:linear-gradient(#3550b0,#1d2b64)!important;border-color:#ffd23f;border-radius:40px}
+#banner.disaster{background:linear-gradient(#e8503a,#a51818)!important;border-radius:20px}
+#banner .ava{display:grid;place-items:center;flex:none;border-radius:50%;background:#fff6dc;color:#1d2b64;font-weight:900;font-size:26px}
+#bicon{animation:bob 1s ease-in-out infinite alternate}@keyframes bob{to{transform:translateY(-5px) rotate(12deg)}}
+#sub{bottom:calc(env(safe-area-inset-bottom) + 15%)}#sub span.me{background:#e23b9e}
+#vw.pop{animation:pop .4s}@keyframes pop{50%{transform:scale(1.25)}}
+#stamp{top:19%;left:66%}#stamp.no{background:#fff6dc}
 </style>
 </head>
 <body>
@@ -59,8 +69,8 @@ section[hidden]{display:none}#aiSt{font-size:12px;color:#ffe08a}
   <div id="top"><span class="pill" id="pop">🏙️ Warga: 0</span><span class="pill" id="que">⏳ Antrean: 0</span><span class="pill" id="vw">● offline</span></div>
   <div id="form"><header><span>CUBETOWN</span><b>FORMULIR MASUK</b></header>
     <div class="row"><div id="av">?</div><div><small>PEMOHON</small><div id="fname"></div><small>ALASAN MASUK</small><div id="freason"></div><small>JABATAN</small><span id="fjob"></span></div></div></div>
-  <div id="banner"><div><small id="btitle"></small><b id="btext"></b><i id="bfrom"></i></div><div id="bicon"></div></div>
-  <div id="sub"><span>Admin Kota</span><p id="subtext"></p></div>
+  <div id="banner"><span class="ava" id="bava"></span><div><small id="btitle"></small><b id="btext"></b><i id="bfrom"></i></div><div id="bicon"></div></div>
+  <div id="sub"><span id="who">Petugas Gerbang</span><p id="subtext"></p></div>
 </div>
 <div id="flash"></div>
 <div id="stamp"></div>

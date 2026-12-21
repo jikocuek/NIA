@@ -1,7 +1,7 @@
 import * as THREE from 'three';
 import { RoundedBoxGeometry } from 'three/examples/jsm/geometries/RoundedBoxGeometry.js';
 import { speak, sfx, unlockAudio, voiceConfig, saveVoice, testVoice } from './audio.js';
-import { setupLive, startBroadcast } from './live.js';
+import { setupLive, startBroadcast, endBroadcast } from './live.js';
 import { judge, setupSettings } from './ai.js';
 import { sanitize, decide } from './logic.js';
 import { connectRelay, startDemo } from './net.js';
@@ -116,10 +116,7 @@ jail.position.set(6, 0, -0.5); scene.add(jail);
 const PAL = [0xe63946, 0x4361ee, 0x2a9d8f, 0xf4a261, 0x9d4edd, 0x43aa8b, 0xf72585, 0x577590];
 const SKINS = [0xf2c9a0, 0xd9a272, 0x9c6b43, 0x6b4428], HAIRS = [0x222222, 0x5a3a1c, 0xe0b040, 0x8b2e2e];
 // bagian tubuh membulat (kapsul & bola) agar terlihat lebih hidup
-function pill(w, h, d, c) {
-  const k = `p${w},${h}`, geo = geos[k] || (geos[k] = new THREE.CapsuleGeometry(w / 2, Math.max(h - w, 0.01), 4, 10));
-  const m = new THREE.Mesh(geo, M(c)); m.scale.z = d / w; return m;
-}
+function pill(w, h, d, c) { return box(w, h, d, c); }
 const ballGeo = geos.ball || (geos.ball = new THREE.IcosahedronGeometry(1, 2));
 function ball(rx, ry, rz, c, x, y, z) { const m = new THREE.Mesh(ballGeo, M(c)); m.scale.set(rx, ry, rz); m.position.set(x, y, z); return m; }
 function limb(w, h, d, c, x, y, c2) {
@@ -136,9 +133,9 @@ function makeChar(o) {
   const arms = [limb(0.22, 0.68, 0.23, o.shirt, -0.46, 1.34, o.skin), limb(0.22, 0.68, 0.23, o.shirt, 0.46, 1.34, o.skin)];
   const torso = pill(0.72, 0.9, 0.46, o.shirt); torso.position.y = 1.02;
   const head = new THREE.Group(); head.position.y = 1.78; head.scale.setScalar(1.18);
-  const skull = ball(0.33, 0.33, 0.32, o.skin, 0, 0, 0);
-  const hair = new THREE.Mesh(geos.hair || (geos.hair = new THREE.SphereGeometry(0.355, 14, 8, 0, Math.PI * 2, 0, Math.PI * 0.42)), M(o.hair));
-  hair.position.y = 0.02; hair.rotation.x = -0.25;
+  const skull = box(0.66, 0.62, 0.56, o.skin);
+  const hair = box(0.7, 0.18, 0.62, o.hair);
+  hair.position.set(0, 0.3, -0.02);
   const mouth = ball(0.09, 0.028, 0.03, 0x7a2d2d, 0, -0.14, 0.295);
   const eyes = [-0.12, 0.12].map((x) => {
     const e = new THREE.Group(); e.position.set(x, 0.02, 0.3);
@@ -330,6 +327,41 @@ function updScenery(dt, t) {
   for (const c of clouds) { c.position.x += dt * 0.35; if (c.position.x > 22) c.position.x = -22; }
 }
 
+/* ---------- hiasan kota ---------- */
+const sway = [], floaters = [];
+for (const [z, y] of [[-3, 8.6], [-8, 8], [-18, 9], [-24, 9.5]]) for (let i = 0; i <= 22; i++) {
+  const f = new THREE.Mesh(new THREE.ConeGeometry(0.28, 0.6, 3), M(FLAGS[i % 5]));
+  f.rotation.x = Math.PI; f.position.set(-9 + i * 0.82, y - Math.sin(Math.PI * i / 22), z); scene.add(f); sway.push(f);
+}
+[[-6, 12, -22, 0xe63946], [6, 13, -26, 0x4361ee], [0, 15, -32, 0xffd23f]].forEach(([x, y, z, c]) => {
+  const g = new THREE.Group(); g.add(ball(1.5, 1.8, 1.5, c, 0, 0, 0), ball(1.52, 0.35, 1.52, 0xffffff, 0, 0, 0));
+  const k = box(0.6, 0.45, 0.6, 0x8a4b22); k.position.y = -2.5; g.add(k); g.position.set(x, y, z); scene.add(g); floaters.push(g);
+});
+[['CUBETOWN', -6.5, 6, -10, '#1d4ed8'], ['KIOS', -6.8, 2.6, -2, '#7c3aed'], ['BAKSO', -6.8, 2.6, -8, '#c62828'], ['SALON', 7.4, 2.6, -9, '#db2777'], ['CAYDEN LIVE', 6.5, 6.5, -12, '#b91c1c']].forEach(([t, x, y, z, c]) => {
+  const s = sign(t, 2.8, 0.85, c); s.position.set(x, y, z); s.rotation.y = x < 0 ? 0.35 : -0.35; scene.add(s);
+  const p = box(0.15, y, 0.15, 0x555a66); p.position.set(x, y / 2, z - 0.1); scene.add(p);
+});
+const credit = sign('PETUGAS', 1.6, 0.4, '#15803d'); credit.position.set(1.4, 1.42, 1.9); scene.add(credit);
+for (let i = 0; i < 22; i++) {
+  const d = new THREE.Mesh(G(0.7, 0.03, 0.7), M(i % 2 ? 0xd9503a : 0x2a9d8f)); d.rotation.y = Math.PI / 4; d.position.set(PAD.x, 0.05, 5 - i * 1.5); scene.add(d);
+}
+for (let i = 0; i < 14; i++) spawnCitizen(pick(['Ujang', 'Tini', 'Eko', 'Rina', 'Dodi', 'Ayu']), rnd(-6.5, 6.5), rnd(-17, -4)).tag.visible = false;
+addProp('cat', 7); addProp('cart', 2);
+const by = canvasTex(512, 256, () => {});
+function setCredit(name) {
+  const cv = by.image, x = cv.getContext('2d');
+  x.fillStyle = '#8a4b22'; x.fillRect(0, 0, 512, 256); x.strokeStyle = '#ffd23f'; x.lineWidth = 16; x.strokeRect(8, 8, 496, 240);
+  x.textAlign = 'center'; x.fillStyle = '#fff'; x.font = '800 54px sans-serif'; x.fillText('Game oleh', 256, 96);
+  x.fillStyle = '#ffd23f'; x.font = '900 82px sans-serif'; x.fillText(name, 256, 194, 460); by.needsUpdate = true;
+}
+const board = new THREE.Mesh(new THREE.PlaneGeometry(2.2, 1.1), new THREE.MeshBasicMaterial({ map: by }));
+board.position.set(2.4, 0.56, 1.97); scene.add(board);
+setCredit('Cubetown');
+function updDecor(t) {
+  sway.forEach((f, i) => { f.rotation.z = Math.sin(t * 2.4 + i * 0.6) * 0.22; });
+  floaters.forEach((g, i) => { g.position.y += Math.sin(t * 0.8 + i * 2) * 0.006; g.rotation.y = t * 0.15; });
+}
+
 /* ---------- partikel & efek ---------- */
 const parts = [], pgeo = new THREE.BoxGeometry(0.14, 0.14, 0.14);
 function burst(x, y, z, colors, n, spd = 4, life = 0.9) {
@@ -419,7 +451,7 @@ function verdictFx(c, ok) {
   const ring = new THREE.Mesh(new THREE.RingGeometry(0.7, 0.95, 40), mat()); ring.rotation.x = -Math.PI / 2; ring.position.set(c.x, 0.15, c.z);
   const beam = new THREE.Mesh(new THREE.CylinderGeometry(0.8, 0.8, 7, 24, 1, true), mat()); beam.position.set(c.x, 3.5, c.z);
   scene.add(ring, beam); vfx.push({ ring, beam, t: 0 });
-  const el = $('stamp'); el.textContent = ok ? '✔ LOLOS' : '✖ DITOLAK'; el.className = ''; void el.offsetWidth; el.className = ok ? 'ok show' : 'no show';
+  const el = $('stamp'); el.textContent = ok ? 'DITERIMA' : 'DIPENJARA'; el.className = ''; void el.offsetWidth; el.className = ok ? 'ok show' : 'no show';
   officerMood = ok ? 'happy' : 'sad'; officerMoodT = 2;
   sfx(ok ? 'win' : 'fail');
   if (ok) { c.cheer = 2.2; burst(c.x, 2, c.z, [0x35e07a, 0xffd23f, 0xffffff, 0x4361ee], 60, 5, 1.6); }
@@ -436,17 +468,24 @@ function updVerdictFx(dt) {
 
 /* ---------- HUD ---------- */
 let typer = 0;
-function say(text) {
+function say(text, who = 'Petugas Gerbang') {
+  $('who').textContent = who; $('who').className = who === 'Petugas Gerbang' ? '' : 'me';
   const el = $('subtext'); $('sub').classList.add('show'); el.textContent = ''; clearInterval(typer);
   let i = 0; typer = setInterval(() => { el.textContent = text.slice(0, ++i); if (i >= text.length) clearInterval(typer); }, 28);
 }
 const hush = () => $('sub').classList.remove('show');
 function hudCount() { $('pop').textContent = `🏙️ Warga: ${citizens.length}`; }
 let viewers = null;
-function hudQueue() { $('que').textContent = `⏳ Antrean: ${queue.length}`; $('vw').textContent = viewers == null ? $('vw').textContent : `👁 ${viewers}`; }
+let shown = 0;
+function hudQueue() { $('que').textContent = `⏳ Antrean: ${queue.length}`; }
+function tickViewers(dt) {
+  if (viewers == null || Math.round(shown) === viewers) return;
+  shown += (viewers - shown) * (1 - Math.exp(-5 * dt)); if (Math.abs(viewers - shown) < 0.6) shown = viewers;
+  $('vw').textContent = `👁 ${Math.round(shown).toLocaleString('id-ID')}`;
+}
 function banner(kind, title, text, from, icon) {
-  const b = $('banner'); b.className = kind;
-  $('btitle').textContent = title; $('btext').textContent = text; $('bfrom').textContent = from; $('bicon').textContent = icon;
+  const b = $('banner'); b.className = kind; avatar($('bava'), from.replace('dari ', ''));
+  $('btitle').textContent = title; $('btext').textContent = text; $('bfrom').textContent = from; $('bicon').textContent = icon; $('bava').textContent = (from.replace('dari ', '')[0] || '?').toUpperCase();
   void b.offsetWidth; b.classList.add('show'); return () => b.classList.remove('show');
 }
 
@@ -457,6 +496,11 @@ let busy = false;
 function lineUp() {
   queue.forEach(({ c }, i) => { c.mode = 'walk'; c.wait = 0; c.tx = -2.3 - Math.floor(i / 9) * 1.5; c.tz = 1.2 - (i % 9) * 1.7; c.tag.visible = i < 6; });
 }
+const pics = new Map();
+function avatar(el, user) {
+  const u = pics.get(user);
+  el.style.background = u ? `center/cover url("${u}")` : ''; el.style.color = u ? 'transparent' : '';
+}
 function enqueue(user, reason) {
   const now = Date.now();
   if (now - (lastSeen.get(user) || 0) < 25000 || queue.length >= 25) return;
@@ -464,30 +508,45 @@ function enqueue(user, reason) {
   const c = spawnCitizen(user, -10, -6, { mode: 'walk', speed: 5 });
   queue.push({ user, reason, c, ai: judge(user, reason) }); // AI langsung berpikir saat antre lineUp(); hudQueue();
 }
+const prisoners = [];
+function imprison(c) {
+  c.tag.visible = false; prisoners.push(c);
+  walkTo(c, 6, 1.4).then(() => {
+    citizens.splice(citizens.indexOf(c), 1); hudCount();
+    const n = prisoners.indexOf(c); c.ch.g.position.set(5.5 + (n % 3) * 0.5, 0.05, -0.8 + Math.floor(n / 3) * 0.6);
+    c.ch.g.rotation.set(0, 0, 0); c.ch.g.scale.setScalar(0.85);
+    for (let i = 0; i < 4; i++) { const s = box(0.76, 0.07, 0.5, 0x222831); s.position.y = 0.72 + i * 0.2; c.ch.g.add(s); }
+    if (prisoners.length > 6) { const o = prisoners.shift(); scene.remove(o.ch.g); }
+  });
+}
 async function process(a) {
   const fast = queue.length > 3, T = (ms) => sleep(fast ? ms * 0.55 : ms);
   const c = a.c; c.tag.visible = true; c.speed = fast ? 6 : 4; lineUp();
   await walkTo(c, PAD.x, PAD.z); c.ch.g.rotation.y = 0.5;
   $('fname').textContent = a.user.slice(0, 18); $('freason').textContent = `"${a.reason}"`; $('fjob').textContent = '…';
-  $('av').textContent = (a.user[0] || '?').toUpperCase(); $('form').classList.add('show');
-  await T(700);
+  $('av').textContent = (a.user[0] || '?').toUpperCase(); avatar($('av'), a.user); $('form').classList.add('show');
+  say(a.reason, a.user);
+  await Promise.all([speak(a.reason), T(1800)]);
   const d = decide(a.user, a.reason), ai = await a.ai, no = ai?.lolos === false;
   if (ai?.jawaban) d.quip = ai.jawaban;
   if (no) Object.assign(d, { kind: 'disaster', job: 'DITOLAK', icon: '⛔' });
   officerTalk = true; say(d.quip);
+  $('fjob').textContent = d.job;
   const voice = speak(`${a.user}. ${d.quip}`);
   if (d.kind === 'disaster') officer.skull.material = angryMat;
   await Promise.all([voice, T(3300)]);
-  $('fjob').textContent = d.job; officerTalk = false;
+  officerTalk = false;
+  if (no) verdictFx(c, false);
+  await T(no ? 1400 : 200);
   $('form').classList.remove('show');
   const hideBanner = banner(d.kind, no ? 'DITOLAK' : `LOLOS · ${d.banner}`, no ? 'Permohonan belum disetujui' : d.kind === 'disaster' ? a.reason : `Mau jadi ${d.thing}`, `dari ${a.user}`, no ? '⛔' : d.icon);
-  verdictFx(c, !no);
+  if (!no) verdictFx(c, true);
   if (!no) { speak(d.banner); applyFx(d.fx, c); } setTag(c.tag, a.user, d.job, d.icon); 
   await T(1800);
   hideBanner(); hush(); $('form').classList.remove('show'); officer.skull.material = skinMat;
   c.ch.g.rotation.y = 0; c.mode = 'wander'; c.speed = 2.2; c.tx = rnd(0.5, 6); c.tz = rnd(-15, -4);
   if (no) c.speed = 1.8;
-  if (no) walkTo(c, -12, 5).then(() => removeCitizen(c)); // ditolak: keluar kota
+  if (no) imprison(c);
   while (citizens.length > 26 + queue.length) { const old = citizens.find((x) => x !== c && x.mode === 'wander'); if (!old) break; burst(old.x, 1, old.z, [0xffffff], 8, 2); removeCitizen(old); }
   await sleep(500);
 }
@@ -506,6 +565,7 @@ function onEvent(e) {
   if (!e || typeof e !== 'object') return;
   if (e.type === 'chat') {
     const text = sanitize(e.text), user = sanitize(e.user, 18) || 'Penonton';
+    if (/^https:\/\/[^"\s]+$/.test(e.pic || '')) pics.set(user, e.pic);
     if (text.length >= 3 && !text.startsWith('@')) enqueue(user, text);
   } else if (e.type === 'gift') {
     const user = sanitize(e.user, 18) || 'Penonton';
@@ -515,15 +575,16 @@ function onEvent(e) {
     officer.skull.material = angryMat; setTimeout(() => { hide(); officer.skull.material = skinMat; }, 3500);
   } else if (e.type === 'like') {
     likes += e.count || 1; while (likes >= 30) { likes -= 30; confetti(40); }
-  } else if (e.type === 'viewers') { viewers = e.count; hudQueue(); }
+  } else if (e.type === 'viewers') { viewers = Number(e.count) || 0; const v = $('vw'); v.classList.remove('pop'); void v.offsetWidth; v.classList.add('pop'); }
 }
 
 /* ---------- loop render ---------- */
+const camBase = CAM.clone(), camGoal = new THREE.Vector3(), lookNow = new THREE.Vector3();
 let last = performance.now(), time = 0, zoom = 0;
 renderer.setAnimationLoop(() => {
   const now = performance.now(), dt = Math.min((now - last) / 1000, 0.1); last = now; time += dt;
   for (const c of citizens.slice()) updCitizen(c, dt, time);
-  updProps(dt, time); updScenery(dt, time);
+  updProps(dt, time); updScenery(dt, time); updDecor(time); tickViewers(dt);
   officerMoodT = Math.max(0, officerMoodT - dt);
   pose(officer, 0, 0, time, dt, false, officerTalk, officerMoodT > 0 ? officerMood : '');
   updVerdictFx(dt);
@@ -544,8 +605,18 @@ renderer.setAnimationLoop(() => {
   shakeT = Math.max(0, shakeT - dt); if (shakeT === 0) shakeA = 0;
   const sh = shakeT > 0 ? shakeA : 0;
   zoom = THREE.MathUtils.damp(zoom, officerTalk ? 1 : 0, 2.5, dt);
-  camera.position.set(CAM.x + Math.sin(time * 0.4) * 0.25 - zoom * 0.6 + rnd(-sh, sh), CAM.y - zoom * 0.6 + rnd(-sh, sh), CAM.z - zoom * 1.6);
-  camera.lookAt(LOOK); renderer.render(scene, camera);
+  camGoal.set(CAM.x + Math.sin(time * 0.25) * 0.8 - zoom * 0.6, CAM.y - zoom * 1.8 + Math.sin(time * 0.4) * 0.15, CAM.z - zoom * 4);
+  camBase.lerp(camGoal, 1 - Math.exp(-3 * dt));
+  camera.position.set(camBase.x + rnd(-sh, sh), camBase.y + rnd(-sh, sh), camBase.z);
+  lookNow.set(LOOK.x, LOOK.y + zoom * 0.4, LOOK.z + zoom * 3); camera.lookAt(lookNow); renderer.render(scene, camera);
+});
+
+/* ---------- ketuk layar kosong 5x = akhiri LIVE ---------- */
+let taps = 0, tapTimer = 0;
+addEventListener('pointerdown', (e) => {
+  if ($('menu').style.display !== 'none' || e.target.closest('button,input')) return;
+  taps++; clearTimeout(tapTimer); tapTimer = setTimeout(() => (taps = 0), 1200);
+  if (taps >= 5) { taps = 0; endBroadcast().finally(() => location.reload()); }
 });
 
 /* ---------- menu mulai ---------- */
@@ -562,6 +633,7 @@ $('bLive').onclick = () => {
   const cast = $('rtmpServer').value.trim() && $('rtmpKey').value.trim();
   if (!user && !cast) { $('st').textContent = 'Isi username, atau server URL dan stream key'; return; }
   store.set('ttUser', user); store.set('relayUrl', custom); begin();
+  setCredit(user || 'Cubetown');
   startBroadcast((t) => toast('Siaran', t)); // siaran tidak bergantung pada chat
   if (!user) return toast('Chat', 'username kosong, chat tidak dibaca');
   if (!custom && !embedded) return toast('Chat', 'APK tanpa mesin Node (MODE=plain), chat tidak bisa dibaca');

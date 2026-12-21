@@ -21,7 +21,10 @@ public class LiveStreamPlugin extends Plugin {
   }
   private void ask(PluginCall call) {
     MediaProjectionManager m = (MediaProjectionManager) getContext().getSystemService(Context.MEDIA_PROJECTION_SERVICE);
-    startActivityForResult(call, m.createScreenCaptureIntent(), "captured");
+    Intent want = android.os.Build.VERSION.SDK_INT >= 34
+      ? m.createScreenCaptureIntent(android.media.projection.MediaProjectionConfig.createConfigForDefaultDisplay())
+      : m.createScreenCaptureIntent();
+    startActivityForResult(call, want, "captured");
   }
   @ActivityCallback private void captured(PluginCall call, ActivityResult r) {
     if (call == null) return;
@@ -35,6 +38,10 @@ public class LiveStreamPlugin extends Plugin {
   @PluginMethod public void fullscreen(PluginCall call) {
     boolean on = call.getBoolean("on", true);
     getActivity().runOnUiThread(() -> ((MainActivity) getActivity()).setFull(on));
+    call.resolve();
+  }
+  @PluginMethod public void mute(PluginCall call) {
+    if (LiveService.current != null) LiveService.current.mute();
     call.resolve();
   }
   @PluginMethod public void stop(PluginCall call) {

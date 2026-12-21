@@ -15,13 +15,9 @@ build_apk() {
 }
 
 PLUGIN=""
-for cand in "capacitor-nodejs@beta" "capacitor-nodejs@next" "@hampoelz/capacitor-nodejs"; do
+for cand in "https://github.com/EdenwareApps/Capacitor-NodeJS/releases/download/v1.0.0-beta.9/capacitor-nodejs.tgz" "https://github.com/hampoelz/Capacitor-NodeJS/releases/download/v1.0.0-beta.7/capacitor-nodejs.tgz"; do
   echo "== coba plugin: $cand"
-  if npm install --no-save --legacy-peer-deps "$cand"; then
-    name=$(node -e "const p=require('./node_modules/${cand%@*}/package.json');console.log(p.version)" 2>/dev/null || echo "?")
-    case "$name" in 0.*|"?") echo "versi $name dilewati"; npm uninstall --no-save "${cand%@*}" || true; continue;; esac
-    PLUGIN="$cand"; echo "plugin dipakai: $cand ($name)"; break
-  fi
+  if npm install --no-save --legacy-peer-deps "$cand"; then PLUGIN="capacitor-nodejs@"; break; fi
 done
 
 if [ -n "$PLUGIN" ]; then

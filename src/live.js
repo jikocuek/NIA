@@ -16,3 +16,9 @@ export async function startBroadcast(say) {
   if (!listening) { listening = true; Live.addListener('status', (e) => say(e.text)); }
   try { await Live.start({ url: `${s}/${k}` }); } catch (e) { say(e.message); }
 }
+
+// akhiri siaran: bisukan dulu, lalu hentikan
+export async function endBroadcast() {
+  if (!Capacitor.isNativePlatform()) return;
+  try { await Live.mute(); await Live.stop(); } catch (_) {}
+}
