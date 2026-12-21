@@ -1,7 +1,7 @@
 import * as THREE from 'three';
 import { RoundedBoxGeometry } from 'three/examples/jsm/geometries/RoundedBoxGeometry.js';
 import { speak, sfx, unlockAudio, voiceConfig, saveVoice, testVoice } from './audio.js';
-import { setupLive, startBroadcast, endBroadcast } from './live.js';
+import { setupLive, startBroadcast, endBroadcast, watchState } from './live.js';
 import { judge, setupSettings } from './ai.js';
 import { sanitize, decide } from './logic.js';
 import { connectRelay, startDemo } from './net.js';
@@ -614,9 +614,9 @@ renderer.setAnimationLoop(() => {
 /* ---------- ketuk layar kosong 5x = akhiri LIVE ---------- */
 let taps = 0, tapTimer = 0;
 addEventListener('pointerdown', (e) => {
-  if ($('menu').style.display !== 'none' || e.target.closest('button,input')) return;
+  if ($('menu').style.display !== 'none' || !$('ended').hidden || e.target.closest('button,input')) return;
   taps++; clearTimeout(tapTimer); tapTimer = setTimeout(() => (taps = 0), 1200);
-  if (taps >= 5) { taps = 0; endBroadcast().finally(() => location.reload()); }
+  if (taps >= 5) { taps = 0; endBroadcast().finally(() => { $('ended').hidden = false; }); }
 });
 
 /* ---------- menu mulai ---------- */
@@ -642,12 +642,14 @@ $('bLive').onclick = () => {
 };
 setupLive();
 setupSettings();
+$('bBack').onclick = () => location.reload();
+watchState((s) => ($('lv').textContent = { LIVE: '🔴 LIVE', MENYAMBUNG: '🟡 Menyambung' }[s] || '⚫ OFFLINE'));
 for (const id of ['caption', 'signKey']) { $(id).value = store.get(id) || ''; $(id).onchange = () => store.set(id, $(id).value.trim()); }
 const toasts = {};
 function toast(src, text) {
   clearTimeout(toasts[src]?.timer); toasts[src] = { text };
   const draw = () => ($('toast').textContent = Object.entries(toasts).map(([k, v]) => `${k}: ${v.text}`).join(' · '));
-  if (/^(tersambung|LIVE tersiar|mesin siap)/.test(text)) toasts[src].timer = setTimeout(() => { delete toasts[src]; draw(); }, 5000);
+  toasts[src].timer = setTimeout(() => { delete toasts[src]; draw(); }, 6000);
   draw();
 }
 const VF = ['elBase', 'elKey', 'elModel', 'elVoice'];

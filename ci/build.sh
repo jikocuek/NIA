@@ -15,16 +15,22 @@ build_apk() {
 }
 
 PLUGIN=""
-for cand in "https://github.com/EdenwareApps/Capacitor-NodeJS/releases/download/v1.0.0-beta.9/capacitor-nodejs.tgz" "https://github.com/hampoelz/Capacitor-NodeJS/releases/download/v1.0.0-beta.7/capacitor-nodejs.tgz"; do
-  echo "== coba plugin: $cand"
-  if npm install --no-save --legacy-peer-deps "$cand"; then PLUGIN="capacitor-nodejs@"; break; fi
+for repo in EdenwareApps/Capacitor-NodeJS:v1.0.0-beta.9 hampoelz/Capacitor-NodeJS:v1.0.0-beta.7; do
+  url=$(curl -fsSL ${GITHUB_TOKEN:+-H "Authorization: Bearer $GITHUB_TOKEN"} "https://api.github.com/repos/${repo%:*}/releases/tags/${repo#*:}" | grep -o 'https://[^"]*\.tgz' | grep -vi types | head -1)
+  echo "== plugin $repo -> ${url:-tidak ditemukan}"
+  [ -n "$url" ] || continue
+  curl -fsSL "$url" -o /tmp/nodeplugin.tgz || continue
+  # harus --save: Capacitor hanya memasang plugin yang tercatat di package.json
+  if npm install --save --legacy-peer-deps /tmp/nodeplugin.tgz; then PLUGIN="capacitor-nodejs@"; break; fi
 done
+[ -n "$PLUGIN" ] || echo "::warning::Plugin Node tidak bisa diunduh/dipasang, chat tidak akan jalan"
 
 if [ -n "$PLUGIN" ]; then
-  (cd public/nodejs && npm install --omit=dev) && build_apk && MODE=node
+  (cd public/nodejs && npm install --omit=dev) && build_apk 2>&1 | tee /tmp/node.log; [ "${PIPESTATUS[0]}" = 0 ] && MODE=node
   if [ "$MODE" != node ]; then
     echo "::warning::Build dengan Node tertanam GAGAL, membangun ulang tanpa plugin"
-    npm uninstall --no-save "${PLUGIN%@*}" || rm -rf "node_modules/${PLUGIN%@*}"
+    { echo "Error build Node:"; grep -iE "error|what went wrong" -A3 /tmp/node.log | head -30; } >> "$GITHUB_STEP_SUMMARY"
+    npm uninstall "${PLUGIN%@*}" || rm -rf "node_modules/${PLUGIN%@*}"
   fi
 fi
 

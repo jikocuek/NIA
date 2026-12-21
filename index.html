@@ -66,12 +66,16 @@ section[hidden]{display:none}#aiSt{font-size:12px;color:#ffe08a}
 <body>
 <canvas id="c"></canvas>
 <div id="hud">
-  <div id="top"><span class="pill" id="pop">🏙️ Warga: 0</span><span class="pill" id="que">⏳ Antrean: 0</span><span class="pill" id="vw">● offline</span></div>
+  <div id="top"><span class="pill" id="pop">🏙️ Warga: 0</span><span class="pill" id="que">⏳ Antrean: 0</span><span class="pill" id="lv">⚫ OFFLINE</span><span class="pill" id="vw">● offline</span></div>
   <div id="form"><header><span>CUBETOWN</span><b>FORMULIR MASUK</b></header>
     <div class="row"><div id="av">?</div><div><small>PEMOHON</small><div id="fname"></div><small>ALASAN MASUK</small><div id="freason"></div><small>JABATAN</small><span id="fjob"></span></div></div></div>
   <div id="banner"><span class="ava" id="bava"></span><div><small id="btitle"></small><b id="btext"></b><i id="bfrom"></i></div><div id="bicon"></div></div>
   <div id="sub"><span id="who">Petugas Gerbang</span><p id="subtext"></p></div>
 </div>
+<div id="ended" hidden style="position:fixed;inset:0;z-index:9;background:#101a3ff2;color:#fff;display:flex;flex-direction:column;justify-content:center;gap:16px;padding:28px;text-align:center;font-weight:800">
+<h2>Siaran dari HP sudah dihentikan</h2><p>LIVE di TikTok belum tentu berakhir. Buka TikTok / LIVE Producer, lalu tekan <b>Akhiri LIVE</b>.</p>
+<button id="bBack" style="padding:14px;border-radius:12px;border:0;font-weight:800">Kembali ke menu</button></div>
+<style>#ended[hidden]{display:none!important}</style>
 <div id="flash"></div>
 <div id="stamp"></div>
 <div id="cap"></div><div id="toast"></div>

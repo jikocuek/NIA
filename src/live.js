@@ -22,3 +22,9 @@ export async function endBroadcast() {
   if (!Capacitor.isNativePlatform()) return;
   try { await Live.mute(); await Live.stop(); } catch (_) {}
 }
+
+// status siaran asli dari Android, dibaca tiap 1 detik
+export function watchState(cb) {
+  if (!Capacitor.isNativePlatform()) return;
+  setInterval(async () => { try { cb((await Live.state()).state); } catch (_) {} }, 1000);
+}

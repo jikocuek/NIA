@@ -14,6 +14,7 @@ public class LiveService extends Service implements ConnectChecker {
   private RtmpDisplay display;
 
   static LiveService current;
+  static volatile String state = "OFFLINE";
   void mute() { if (display != null) display.disableAudio(); }
   private void status(String s) { if (listener != null) listener.on(s); }
 
@@ -41,16 +42,19 @@ public class LiveService extends Service implements ConnectChecker {
     return START_NOT_STICKY;
   }
   @Override public void onDestroy() {
-    if (display != null && display.isStreaming()) display.stopStream();
+    state = "OFFLINE";
+    try { if (display != null && display.isStreaming()) display.stopStream(); } catch (Exception e) { status("error: " + e.getMessage()); }
+    stopForeground(true);
+    getSystemService(NotificationManager.class).cancel(7);
     current = null; status("siaran berhenti");
     super.onDestroy();
   }
   @Override public IBinder onBind(Intent i) { return null; }
-  @Override public void onConnectionStarted(String url) { status("menyambung…"); }
-  @Override public void onConnectionSuccess() { status("LIVE tersiar"); }
+  @Override public void onConnectionStarted(String url) { state = "MENYAMBUNG"; status("menyambung…"); }
+  @Override public void onConnectionSuccess() { state = "LIVE"; status("LIVE tersiar"); }
   @Override public void onConnectionFailed(String reason) { status("gagal: " + reason); stopSelf(); }
   @Override public void onNewBitrate(long bitrate) {}
-  @Override public void onDisconnect() { status("terputus"); }
+  @Override public void onDisconnect() { state = "OFFLINE"; status("terputus"); stopSelf(); }
   @Override public void onAuthError() { status("stream key ditolak"); stopSelf(); }
   @Override public void onAuthSuccess() {}
 }
